@@ -1,0 +1,130 @@
+{
+  "schema_version": "1.0.0",
+  "game_title": "Starforge Outpost",
+  "releases": [
+    {
+      "git_tag": "v1.0.0-launch",
+      "commit_sha": "9f006141eabac7e8a06585bd8885dc164d38c919",
+      "release_label": "Commercial Launch Build",
+      "session_count": 5,
+      "avg_overall_rating": 2.4,
+      "open_p0_p1_bugs": 4,
+      "key_changes": [
+        "Initial commercial architecture release: FTUE, Outpost Queue, Canvas2D Orbital Battle, Sandbox Shop & Season Pass, 90-Pull Hard Pity Supply Gacha, and Season Settlement.",
+        "Surfaced 4 launch P0/P1 defects: BUG-001 (First-Recharge double claim), BUG-002 (Gacha pity wipe on daily rollover), BUG-003 (FTUE Step 3 overlay soft-lock), BUG-004 (Season Pass multi-level skip)."
+      ]
+    },
+    {
+      "git_tag": "v1.0.1-hotfix",
+      "commit_sha": "c5437449175884e5b49d6c7aab3bb482d4748664",
+      "release_label": "Day-3 LiveOps Hotfix & Promo Patch",
+      "session_count": 5,
+      "avg_overall_rating": 2.6,
+      "open_p0_p1_bugs": 8,
+      "key_changes": [
+        "Added Limited Flash Alloy Bundle, Battle 1x/2x Speed Toggle, 15% Outpost Tech Discount, and background autosave.",
+        "Introduced 4 hotfix regressions: BUG-005 (Flash Sale ribbon blocking Confirm Purchase at 1280x720), BUG-006 (2x->1x enemy cooldown drift to 0.750), BUG-007 (cancel queue +15 Alloy exploit), BUG-008 (stale autosave overwriting settled Season Score)."
+      ]
+    },
+    {
+      "git_tag": "v1.1.0-liveops",
+      "commit_sha": "799b4d90d6089bb619c4734b582fd43277391653",
+      "release_label": "Season 1 Stability & LiveOps Release",
+      "session_count": 6,
+      "avg_overall_rating": 4.5,
+      "open_p0_p1_bugs": 0,
+      "key_changes": [
+        "Resolved all 8 P0/P1 bugs (BUG-001..BUG-008) with synchronous orderId idempotency lock, persistent gacha pity across daily reset, click-through FTUE spotlight, full intermediate Season Pass grants, non-overlapping top-right discount pill, invariant battle cooldown scaling, exact paidAlloy refunds, and monotonic saveRevision persistence guard.",
+        "Verified 8/8 cross-version automated bug repros fixed with 0 browser console errors; average player rating rose from 2.40 -> 4.50."
+      ]
+    }
+  ],
+  "bug_lifecycle_matrix": [
+    {
+      "issue_id": "BUG-001",
+      "scene_id": "shop",
+      "v1.0.0-launch": "reproduced",
+      "v1.0.1-hotfix": "reproduced",
+      "v1.1.0-liveops": "fixed",
+      "repro_id": "REPRO-BUG-001"
+    },
+    {
+      "issue_id": "BUG-002",
+      "scene_id": "gacha",
+      "v1.0.0-launch": "reproduced",
+      "v1.0.1-hotfix": "reproduced",
+      "v1.1.0-liveops": "fixed",
+      "repro_id": "REPRO-BUG-002"
+    },
+    {
+      "issue_id": "BUG-003",
+      "scene_id": "ftue",
+      "v1.0.0-launch": "reproduced",
+      "v1.0.1-hotfix": "reproduced",
+      "v1.1.0-liveops": "fixed",
+      "repro_id": "REPRO-BUG-003"
+    },
+    {
+      "issue_id": "BUG-004",
+      "scene_id": "shop",
+      "v1.0.0-launch": "reproduced",
+      "v1.0.1-hotfix": "reproduced",
+      "v1.1.0-liveops": "fixed",
+      "repro_id": "REPRO-BUG-004"
+    },
+    {
+      "issue_id": "BUG-005",
+      "scene_id": "shop",
+      "v1.0.0-launch": "not_applicable",
+      "v1.0.1-hotfix": "reproduced",
+      "v1.1.0-liveops": "fixed",
+      "repro_id": "REPRO-BUG-005"
+    },
+    {
+      "issue_id": "BUG-006",
+      "scene_id": "battle",
+      "v1.0.0-launch": "not_applicable",
+      "v1.0.1-hotfix": "reproduced",
+      "v1.1.0-liveops": "fixed",
+      "repro_id": "REPRO-BUG-006"
+    },
+    {
+      "issue_id": "BUG-007",
+      "scene_id": "outpost",
+      "v1.0.0-launch": "not_applicable",
+      "v1.0.1-hotfix": "reproduced",
+      "v1.1.0-liveops": "fixed",
+      "repro_id": "REPRO-BUG-007"
+    },
+    {
+      "issue_id": "BUG-008",
+      "scene_id": "settlement",
+      "v1.0.0-launch": "not_applicable",
+      "v1.0.1-hotfix": "reproduced",
+      "v1.1.0-liveops": "fixed",
+      "repro_id": "REPRO-BUG-008"
+    }
+  ],
+  "kpi_convergence": {
+    "ftue_completion_rate": {
+      "v1.0.0-launch": 0.4,
+      "v1.0.1-hotfix": 0.4,
+      "v1.1.0-liveops": 1.0
+    },
+    "day1_return_intent_rate": {
+      "v1.0.0-launch": 0.4,
+      "v1.0.1-hotfix": 0.6,
+      "v1.1.0-liveops": 1.0
+    },
+    "day7_return_intent_rate": {
+      "v1.0.0-launch": 0.0,
+      "v1.0.1-hotfix": 0.2,
+      "v1.1.0-liveops": 0.83
+    },
+    "economy_fairness_avg": {
+      "v1.0.0-launch": 2.2,
+      "v1.0.1-hotfix": 2.4,
+      "v1.1.0-liveops": 4.5
+    }
+  }
+}

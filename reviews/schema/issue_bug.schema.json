@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clawhunt.store/schemas/b3-commercial-16752/issue_bug.schema.json",
+  "title": "Starforge Outpost Version & Scene Anchored Issue/Bug Registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "game_title", "total_items", "reproducible_bug_count", "items"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "game_title": { "const": "Starforge Outpost" },
+    "total_items": { "type": "integer", "minimum": 20 },
+    "reproducible_bug_count": { "type": "integer", "minimum": 8 },
+    "items": {
+      "type": "array",
+      "minItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "issue_id",
+          "kind",
+          "severity",
+          "domain",
+          "title",
+          "scene_id",
+          "ui_selector",
+          "git_tag",
+          "commit_sha",
+          "fixed_in_tag",
+          "fixed_commit_sha",
+          "status",
+          "observed_behavior",
+          "expected_behavior",
+          "commercial_impact",
+          "repro_steps",
+          "repro_id",
+          "screenshots"
+        ],
+        "properties": {
+          "issue_id": { "type": "string", "pattern": "^(BUG|UX)-[0-9]{3}$" },
+          "kind": { "enum": ["reproducible_bug", "economy_ux_review"] },
+          "severity": { "enum": ["P0-Blocker", "P1-Critical", "P2-Major", "P3-Minor"] },
+          "domain": {
+            "enum": [
+              "monetization_iap",
+              "gacha_pity",
+              "ftue_funnel",
+              "season_pass",
+              "ui_layout",
+              "combat_balance",
+              "economy_exploit",
+              "save_persistence",
+              "retention_pacing",
+              "accessibility_ux"
+            ]
+          },
+          "title": { "type": "string", "minLength": 10 },
+          "scene_id": { "enum": ["ftue", "outpost", "battle", "shop", "gacha", "settlement"] },
+          "ui_selector": { "type": "string", "minLength": 2 },
+          "git_tag": { "enum": ["v1.0.0-launch", "v1.0.1-hotfix", "v1.1.0-liveops"] },
+          "commit_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+          "fixed_in_tag": { "type": ["string", "null"], "enum": ["v1.0.1-hotfix", "v1.1.0-liveops", null] },
+          "fixed_commit_sha": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
+          "status": { "enum": ["verified_fixed", "tracked_backlog", "mitigated"] },
+          "observed_behavior": { "type": "string", "minLength": 20 },
+          "expected_behavior": { "type": "string", "minLength": 20 },
+          "commercial_impact": { "type": "string", "minLength": 15 },
+          "repro_steps": {
+            "type": "array",
+            "minItems": 2,
+            "items": { "type": "string", "minLength": 5 }
+          },
+          "repro_id": { "type": ["string", "null"], "pattern": "^REPRO-BUG-[0-9]{3}$" },
+          "screenshots": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["before", "after"],
+            "properties": {
+              "before": { "type": ["string", "null"] },
+              "after": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,274 @@
+{
+  "generated_at_utc": "2026-12-27T13:28:03.119Z",
+  "game_title": "Starforge Outpost",
+  "node_version": "v26.14.0",
+  "browser_channel": "system-chrome",
+  "browser_version": "159.0.8154.113",
+  "tags": {
+    "v1.0.0-launch": "9f006141eabac7e8a06585bd8885dc164d38c919",
+    "v1.0.1-hotfix": "c5437449175884e5b49d6c7aab3bb482d4748664",
+    "v1.1.0-liveops": "799b4d90d6089bb619c4734b582fd43277391653"
+  },
+  "total_bugs": 8,
+  "passed_count": 8,
+  "console_errors_total": 0,
+  "page_errors_total": 0,
+  "results": [
+    {
+      "issue_id": "BUG-001",
+      "repro_id": "REPRO-BUG-001",
+      "scene_id": "shop",
+      "buggy_tag": "v1.0.0-launch",
+      "buggy_commit": "9f006141eabac7e8a06585bd8885dc164d38c919",
+      "fixed_tag": "v1.1.0-liveops",
+      "fixed_commit": "799b4d90d6089bb619c4734b582fd43277391653",
+      "reproduced_on_buggy_tag": true,
+      "fixed_on_target_tag": true,
+      "buggy_evidence": {
+        "crystals": 2700,
+        "firstChargeClaimCount": 2,
+        "claimedOrderIds": [
+          "ORDER-FC-001",
+          "ORDER-FC-001"
+        ]
+      },
+      "fixed_evidence": {
+        "crystals": 1500,
+        "firstChargeClaimCount": 1,
+        "claimedOrderIds": [
+          "ORDER-FC-001"
+        ]
+      },
+      "console_errors": [],
+      "page_errors": [],
+      "screenshots": {
+        "before": "repro/screenshots/BUG-001-repro.png",
+        "after": "repro/screenshots/BUG-001-fixed.png"
+      },
+      "passed": true
+    },
+    {
+      "issue_id": "BUG-002",
+      "repro_id": "REPRO-BUG-002",
+      "scene_id": "gacha",
+      "buggy_tag": "v1.0.0-launch",
+      "buggy_commit": "9f006141eabac7e8a06585bd8885dc164d38c919",
+      "fixed_tag": "v1.1.0-liveops",
+      "fixed_commit": "799b4d90d6089bb619c4734b582fd43277391653",
+      "reproduced_on_buggy_tag": true,
+      "fixed_on_target_tag": true,
+      "buggy_evidence": {
+        "dayNumber": 2,
+        "pityAfterRollover": 0,
+        "ssrCountAfter90thPull": 0,
+        "lastPull": {
+          "pullIndex": 90,
+          "rarity": "R",
+          "itemName": "Standard Alloy Module",
+          "day": 2
+        }
+      },
+      "fixed_evidence": {
+        "dayNumber": 2,
+        "pityAfterRollover": 89,
+        "ssrCountAfter90thPull": 1,
+        "lastPull": {
+          "pullIndex": 90,
+          "rarity": "SSR",
+          "itemName": "SSR Vanguard Orbital Core",
+          "day": 2
+        }
+      },
+      "console_errors": [],
+      "page_errors": [],
+      "screenshots": {
+        "before": "repro/screenshots/BUG-002-repro.png",
+        "after": "repro/screenshots/BUG-002-fixed.png"
+      },
+      "passed": true
+    },
+    {
+      "issue_id": "BUG-003",
+      "repro_id": "REPRO-BUG-003",
+      "scene_id": "ftue",
+      "buggy_tag": "v1.0.0-launch",
+      "buggy_commit": "9f006141eabac7e8a06585bd8885dc164d38c919",
+      "fixed_tag": "v1.1.0-liveops",
+      "fixed_commit": "799b4d90d6089bb619c4734b582fd43277391653",
+      "reproduced_on_buggy_tag": true,
+      "fixed_on_target_tag": true,
+      "buggy_evidence": {
+        "hitId": "ftue-overlay",
+        "ftueStep": 3,
+        "inventoryOpened": false,
+        "ftueCompleted": false
+      },
+      "fixed_evidence": {
+        "hitId": "btn-inventory",
+        "ftueStep": 4,
+        "inventoryOpened": true,
+        "ftueCompleted": true
+      },
+      "console_errors": [],
+      "page_errors": [],
+      "screenshots": {
+        "before": "repro/screenshots/BUG-003-repro.png",
+        "after": "repro/screenshots/BUG-003-fixed.png"
+      },
+      "passed": true
+    },
+    {
+      "issue_id": "BUG-004",
+      "repro_id": "REPRO-BUG-004",
+      "scene_id": "shop",
+      "buggy_tag": "v1.0.0-launch",
+      "buggy_commit": "9f006141eabac7e8a06585bd8885dc164d38c919",
+      "fixed_tag": "v1.1.0-liveops",
+      "fixed_commit": "799b4d90d6089bb619c4734b582fd43277391653",
+      "reproduced_on_buggy_tag": true,
+      "fixed_on_target_tag": true,
+      "buggy_evidence": {
+        "seasonPassLevel": 3,
+        "claimedPassTiers": [
+          1,
+          3
+        ],
+        "alloy": 650,
+        "hasTier2Reward": false
+      },
+      "fixed_evidence": {
+        "seasonPassLevel": 3,
+        "claimedPassTiers": [
+          1,
+          2,
+          3
+        ],
+        "alloy": 950,
+        "hasTier2Reward": true
+      },
+      "console_errors": [],
+      "page_errors": [],
+      "screenshots": {
+        "before": "repro/screenshots/BUG-004-repro.png",
+        "after": "repro/screenshots/BUG-004-fixed.png"
+      },
+      "passed": true
+    },
+    {
+      "issue_id": "BUG-005",
+      "repro_id": "REPRO-BUG-005",
+      "scene_id": "shop",
+      "buggy_tag": "v1.0.1-hotfix",
+      "buggy_commit": "c5437449175884e5b49d6c7aab3bb482d4748664",
+      "fixed_tag": "v1.1.0-liveops",
+      "fixed_commit": "799b4d90d6089bb619c4734b582fd43277391653",
+      "reproduced_on_buggy_tag": true,
+      "fixed_on_target_tag": true,
+      "buggy_evidence": {
+        "overlapArea": 5607,
+        "hitId": "discount-ribbon",
+        "flashPackPurchasedCount": 0,
+        "crystals": 300
+      },
+      "fixed_evidence": {
+        "overlapArea": 0,
+        "hitId": "btn-confirm-purchase",
+        "flashPackPurchasedCount": 1,
+        "crystals": 150
+      },
+      "console_errors": [],
+      "page_errors": [],
+      "screenshots": {
+        "before": "repro/screenshots/BUG-005-repro.png",
+        "after": "repro/screenshots/BUG-005-fixed.png"
+      },
+      "passed": true
+    },
+    {
+      "issue_id": "BUG-006",
+      "repro_id": "REPRO-BUG-006",
+      "scene_id": "battle",
+      "buggy_tag": "v1.0.1-hotfix",
+      "buggy_commit": "c5437449175884e5b49d6c7aab3bb482d4748664",
+      "fixed_tag": "v1.1.0-liveops",
+      "fixed_commit": "799b4d90d6089bb619c4734b582fd43277391653",
+      "reproduced_on_buggy_tag": true,
+      "fixed_on_target_tag": true,
+      "buggy_evidence": {
+        "speedMultiplier": 1,
+        "enemyCooldownScale": 0.75
+      },
+      "fixed_evidence": {
+        "speedMultiplier": 1,
+        "enemyCooldownScale": 1
+      },
+      "console_errors": [],
+      "page_errors": [],
+      "screenshots": {
+        "before": "repro/screenshots/BUG-006-repro.png",
+        "after": "repro/screenshots/BUG-006-fixed.png"
+      },
+      "passed": true
+    },
+    {
+      "issue_id": "BUG-007",
+      "repro_id": "REPRO-BUG-007",
+      "scene_id": "outpost",
+      "buggy_tag": "v1.0.1-hotfix",
+      "buggy_commit": "c5437449175884e5b49d6c7aab3bb482d4748664",
+      "fixed_tag": "v1.1.0-liveops",
+      "fixed_commit": "799b4d90d6089bb619c4734b582fd43277391653",
+      "reproduced_on_buggy_tag": true,
+      "fixed_on_target_tag": true,
+      "buggy_evidence": {
+        "alloyBefore": 500,
+        "alloyAfterQueue": 415,
+        "alloyAfterCancel": 515,
+        "netDelta": 15
+      },
+      "fixed_evidence": {
+        "alloyBefore": 500,
+        "alloyAfterQueue": 415,
+        "alloyAfterCancel": 500,
+        "netDelta": 0
+      },
+      "console_errors": [],
+      "page_errors": [],
+      "screenshots": {
+        "before": "repro/screenshots/BUG-007-repro.png",
+        "after": "repro/screenshots/BUG-007-fixed.png"
+      },
+      "passed": true
+    },
+    {
+      "issue_id": "BUG-008",
+      "repro_id": "REPRO-BUG-008",
+      "scene_id": "settlement",
+      "buggy_tag": "v1.0.1-hotfix",
+      "buggy_commit": "c5437449175884e5b49d6c7aab3bb482d4748664",
+      "fixed_tag": "v1.1.0-liveops",
+      "fixed_commit": "799b4d90d6089bb619c4734b582fd43277391653",
+      "reproduced_on_buggy_tag": true,
+      "fixed_on_target_tag": true,
+      "buggy_evidence": {
+        "seasonScoreAfterReload": 1200,
+        "saveRevisionAfterReload": 1,
+        "autosaveEvents": []
+      },
+      "fixed_evidence": {
+        "seasonScoreAfterReload": 1650,
+        "saveRevisionAfterReload": 2,
+        "autosaveEvents": [
+          "captured_stale_rev_1"
+        ]
+      },
+      "console_errors": [],
+      "page_errors": [],
+      "screenshots": {
+        "before": "repro/screenshots/BUG-008-repro.png",
+        "after": "repro/screenshots/BUG-008-fixed.png"
+      },
+      "passed": true
+    }
+  ]
+}

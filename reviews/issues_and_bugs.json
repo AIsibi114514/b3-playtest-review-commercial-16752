@@ -1,0 +1,500 @@
+{
+  "schema_version": "1.0.0",
+  "game_title": "Starforge Outpost",
+  "total_items": 20,
+  "reproducible_bug_count": 8,
+  "items": [
+    {
+      "issue_id": "BUG-001",
+      "kind": "reproducible_bug",
+      "severity": "P0-Blocker",
+      "domain": "monetization_iap",
+      "title": "First-Recharge Double Pack lacks idempotency lock on offline reconnect double-claim",
+      "scene_id": "shop",
+      "ui_selector": "#btn-simulate-reconnect-claim",
+      "git_tag": "v1.0.0-launch",
+      "commit_sha": "9f006141eabac7e8a06585bd8885dc164d38c919",
+      "fixed_in_tag": "v1.1.0-liveops",
+      "fixed_commit_sha": "799b4d90d6089bb619c4734b582fd43277391653",
+      "status": "verified_fixed",
+      "observed_behavior": "Invoking claimFirstChargePack twice during the 45ms reconnect window passes the firstChargeClaimed guard twice and credits +2400 Star Crystals (claimCount=2) instead of +1200 once.",
+      "expected_behavior": "A synchronous in-flight orderId lock and claimedOrderIds ledger must reject duplicate/replayed claims so +1200 Star Crystals are credited strictly once (claimCount=1).",
+      "commercial_impact": "Direct premium currency inflation and double-payout revenue leakage on flaky mobile networks.",
+      "repro_steps": [
+        "Open scene=shop on v1.0.0-launch with fresh state (crystals=300).",
+        "Click #btn-simulate-reconnect-claim to fire two concurrent claims for ORDER-FC-001.",
+        "Wait 150ms and observe #shop-crystals-val equals 2700 and #shop-fc-count equals 2."
+      ],
+      "repro_id": "REPRO-BUG-001",
+      "screenshots": {
+        "before": "repro/screenshots/BUG-001-repro.png",
+        "after": "repro/screenshots/BUG-001-fixed.png"
+      }
+    },
+    {
+      "issue_id": "BUG-002",
+      "kind": "reproducible_bug",
+      "severity": "P0-Blocker",
+      "domain": "gacha_pity",
+      "title": "90-pull hard pity counter resets to 0 on daily server rollover at 89/90",
+      "scene_id": "gacha",
+      "ui_selector": "#btn-next-day-rollover",
+      "git_tag": "v1.0.0-launch",
+      "commit_sha": "9f006141eabac7e8a06585bd8885dc164d38c919",
+      "fixed_in_tag": "v1.1.0-liveops",
+      "fixed_commit_sha": "799b4d90d6089bb619c4734b582fd43277391653",
+      "status": "verified_fixed",
+      "observed_behavior": "advanceDailyRollover() resets state.gacha.pityCount = 0 alongside dailyFreePullUsed, wiping a player at 89/90 hard pity back to 0/90 so their 90th pull yields a common R item instead of guaranteed SSR.",
+      "expected_behavior": "Daily rollover must only reset dailyFreePullUsed while preserving persistent hard pity at 89/90 so the next pull deterministically awards SSR Vanguard Orbital Core.",
+      "commercial_impact": "Catastrophic trust loss and chargeback risk when spenders and F2P savers lose 89 pulls of guaranteed pity progress overnight.",
+      "repro_steps": [
+        "Open scene=gacha on v1.0.0-launch and click #btn-fast-forward-89 (pity=89/90).",
+        "Click #btn-next-day-rollover to advance to Day 2.",
+        "Observe #gacha-pity-val drops to 0 / 90 and clicking #btn-pull-1 fails to award SSR."
+      ],
+      "repro_id": "REPRO-BUG-002",
+      "screenshots": {
+        "before": "repro/screenshots/BUG-002-repro.png",
+        "after": "repro/screenshots/BUG-002-fixed.png"
+      }
+    },
+    {
+      "issue_id": "BUG-003",
+      "kind": "reproducible_bug",
+      "severity": "P0-Blocker",
+      "domain": "ftue_funnel",
+      "title": "FTUE Step 3 tutorial backdrop intercepts pointer clicks on #btn-inventory causing soft-lock",
+      "scene_id": "ftue",
+      "ui_selector": "#ftue-overlay",
+      "git_tag": "v1.0.0-launch",
+      "commit_sha": "9f006141eabac7e8a06585bd8885dc164d38c919",
+      "fixed_in_tag": "v1.1.0-liveops",
+      "fixed_commit_sha": "799b4d90d6089bb619c4734b582fd43277391653",
+      "status": "verified_fixed",
+      "observed_behavior": "On FTUE Step 3, .ftue-overlay renders at z-index:50 with pointer-events:auto over #btn-inventory (z-index:10), intercepting hit-tests so clicking the Inventory button cannot advance FTUE.",
+      "expected_behavior": "Backdrop must use pointer-events:none while elevating #btn-inventory above the overlay (z-index:60) so clicking #btn-inventory opens Inventory and marks FTUE completed.",
+      "commercial_impact": "Severe Day-0 funnel drop-off: new installs stall before ever reaching core combat or monetization.",
+      "repro_steps": [
+        "Open scene=ftue on v1.0.0-launch and complete Step 1 (#btn-ftue-step1) and Step 2 (#btn-ftue-step2).",
+        "At Step 3, inspect hit-test at the center of #btn-inventory and attempt a standard user click.",
+        "Observe #ftue-overlay intercepts the click and #ftue-done-val remains IN PROGRESS."
+      ],
+      "repro_id": "REPRO-BUG-003",
+      "screenshots": {
+        "before": "repro/screenshots/BUG-003-repro.png",
+        "after": "repro/screenshots/BUG-003-fixed.png"
+      }
+    },
+    {
+      "issue_id": "BUG-004",
+      "kind": "reproducible_bug",
+      "severity": "P1-Critical",
+      "domain": "season_pass",
+      "title": "Season Pass multi-level XP overflow skips intermediate Tier 2 milestone reward",
+      "scene_id": "shop",
+      "ui_selector": "#btn-claim-pass-xp",
+      "git_tag": "v1.0.0-launch",
+      "commit_sha": "9f006141eabac7e8a06585bd8885dc164d38c919",
+      "fixed_in_tag": "v1.1.0-liveops",
+      "fixed_commit_sha": "799b4d90d6089bb619c4734b582fd43277391653",
+      "status": "verified_fixed",
+      "observed_behavior": "Claiming +220 XP from Lv.1 (100 XP -> 320 XP, Lv.3) only awards PASS_REWARDS[3] (+150 Alloy) and skips Tier 2 (+300 Alloy), leaving Tier 2 permanently marked MISSED.",
+      "expected_behavior": "Crossing multiple tiers in a single XP grant must iterate every crossed level (Lv.2 and Lv.3), crediting both tier_2_alloy_crate (+300) and tier_3_plasma_core (+150).",
+      "commercial_impact": "High customer-support ticket volume and perceived Season Pass value erosion for paying pass holders.",
+      "repro_steps": [
+        "Open scene=shop on v1.0.0-launch (Pass Lv.1, 100 XP, Alloy 500).",
+        "Click #btn-claim-pass-xp (+220 XP -> Lv.3).",
+        "Observe #pass-tiers-val shows 1,3 (missing tier 2) and [data-tier='2'] displays MISSED!."
+      ],
+      "repro_id": "REPRO-BUG-004",
+      "screenshots": {
+        "before": "repro/screenshots/BUG-004-repro.png",
+        "after": "repro/screenshots/BUG-004-fixed.png"
+      }
+    },
+    {
+      "issue_id": "BUG-005",
+      "kind": "reproducible_bug",
+      "severity": "P1-Critical",
+      "domain": "ui_layout",
+      "title": "Limited Flash Sale discount ribbon overlaps and blocks #btn-confirm-purchase at 1280x720",
+      "scene_id": "shop",
+      "ui_selector": "#discount-ribbon",
+      "git_tag": "v1.0.1-hotfix",
+      "commit_sha": "c5437449175884e5b49d6c7aab3bb482d4748664",
+      "fixed_in_tag": "v1.1.0-liveops",
+      "fixed_commit_sha": "799b4d90d6089bb619c4734b582fd43277391653",
+      "status": "verified_fixed",
+      "observed_behavior": "At 1280x720 viewport in v1.0.1-hotfix, .discount-ribbon is positioned bottom:10px right:12px with z-index:30 and pointer-events:auto directly on top of #btn-confirm-purchase, blocking purchase clicks.",
+      "expected_behavior": "Discount badge must sit cleanly in the top-right header area with 0px bounding-box overlap and pointer-events:none so #btn-confirm-purchase completes cleanly on click.",
+      "commercial_impact": "Directly zeros out Flash Sale conversion rate on the most common 720p laptop viewport.",
+      "repro_steps": [
+        "Set viewport to 1280x720 and open scene=shop on v1.0.1-hotfix.",
+        "Measure bounding rectangles of #discount-ribbon and #btn-confirm-purchase and perform elementFromPoint hit-test.",
+        "Observe #discount-ribbon overlaps #btn-confirm-purchase and intercepts clicks (#flash-pack-count stays 0)."
+      ],
+      "repro_id": "REPRO-BUG-005",
+      "screenshots": {
+        "before": "repro/screenshots/BUG-005-repro.png",
+        "after": "repro/screenshots/BUG-005-fixed.png"
+      }
+    },
+    {
+      "issue_id": "BUG-006",
+      "kind": "reproducible_bug",
+      "severity": "P1-Critical",
+      "domain": "combat_balance",
+      "title": "Battle 1x -> 2x -> 1x speed toggle introduces permanent enemy cooldown timer drift",
+      "scene_id": "battle",
+      "ui_selector": "#btn-speed-toggle",
+      "git_tag": "v1.0.1-hotfix",
+      "commit_sha": "c5437449175884e5b49d6c7aab3bb482d4748664",
+      "fixed_in_tag": "v1.1.0-liveops",
+      "fixed_commit_sha": "799b4d90d6089bb619c4734b582fd43277391653",
+      "status": "verified_fixed",
+      "observed_behavior": "Switching battle speed 1x -> 2x multiplies enemyCooldownScale by 0.5, while returning 2x -> 1x multiplies by 1.5 instead of resetting to 1.0, permanently drifting enemyCooldownScale to 0.750.",
+      "expected_behavior": "Effective battle time delta scales purely via speedMultiplier while enemyCooldownScale remains invariant at 1.000 across arbitrary speed toggle sequences.",
+      "commercial_impact": "Unfairly accelerates enemy DPS on players who toggle speed during boss waves, causing undeserved wave failures.",
+      "repro_steps": [
+        "Open scene=battle on v1.0.1-hotfix (speed=1x, enemyCooldownScale=1.000).",
+        "Click #btn-speed-toggle twice (1x -> 2x -> 1x).",
+        "Observe #battle-cd-scale reads 0.750 instead of 1.000."
+      ],
+      "repro_id": "REPRO-BUG-006",
+      "screenshots": {
+        "before": "repro/screenshots/BUG-006-repro.png",
+        "after": "repro/screenshots/BUG-006-fixed.png"
+      }
+    },
+    {
+      "issue_id": "BUG-007",
+      "kind": "reproducible_bug",
+      "severity": "P0-Blocker",
+      "domain": "economy_exploit",
+      "title": "Outpost queue cancel refunds undiscounted base cost instead of paidAlloy enabling infinite Alloy arbitrage",
+      "scene_id": "outpost",
+      "ui_selector": ".btn-cancel-queue",
+      "git_tag": "v1.0.1-hotfix",
+      "commit_sha": "c5437449175884e5b49d6c7aab3bb482d4748664",
+      "fixed_in_tag": "v1.1.0-liveops",
+      "fixed_commit_sha": "799b4d90d6089bb619c4734b582fd43277391653",
+      "status": "verified_fixed",
+      "observed_behavior": "With the 15% Tech Discount active, queueing Fusion Reactor deducts Math.floor(100 * 0.85) = 85 Alloy, while cancelQueuedBuilding refunds Math.floor(baseCost) = 100 Alloy (+15 net Alloy profit per cycle).",
+      "expected_behavior": "Cancelling a queued building must refund exact item.paidAlloy (85 Alloy) so alloyAfterCancel === alloyBeforeQueue with zero net gain.",
+      "commercial_impact": "Breaks soft-currency sinks completely and invalidates progression monetization and competitive outpost rankings.",
+      "repro_steps": [
+        "Open scene=outpost on v1.0.1-hotfix (Alloy=500, 15% OFF active).",
+        "Click #btn-queue-reactor (Alloy drops to 415), then click .btn-cancel-queue.",
+        "Observe #outpost-alloy-val climbs to 515 (+15 free Alloy per repeat)."
+      ],
+      "repro_id": "REPRO-BUG-007",
+      "screenshots": {
+        "before": "repro/screenshots/BUG-007-repro.png",
+        "after": "repro/screenshots/BUG-007-fixed.png"
+      }
+    },
+    {
+      "issue_id": "BUG-008",
+      "kind": "reproducible_bug",
+      "severity": "P0-Blocker",
+      "domain": "save_persistence",
+      "title": "Async background autosave race overwrites newly settled Season Score in localStorage",
+      "scene_id": "settlement",
+      "ui_selector": "#btn-trigger-autosave-race",
+      "git_tag": "v1.0.1-hotfix",
+      "commit_sha": "c5437449175884e5b49d6c7aab3bb482d4748664",
+      "fixed_in_tag": "v1.1.0-liveops",
+      "fixed_commit_sha": "799b4d90d6089bb619c4734b582fd43277391653",
+      "status": "verified_fixed",
+      "observed_behavior": "A background autosave snapshot captured pre-settlement (seasonScore=1200) flushes to localStorage 40ms after settleHighWave (+450 -> 1650) without revision checking, reverting seasonScore to 1200 on reload.",
+      "expected_behavior": "Persistence must check monotonic saveRevision before writing to localStorage and reject stale snapshots so seasonScore=1650 persists across reloads.",
+      "commercial_impact": "High-wave players lose earned seasonal rank rewards upon page refresh, triggering high-value player churn.",
+      "repro_steps": [
+        "Open scene=settlement on v1.0.1-hotfix (seasonScore=1200).",
+        "Click #btn-trigger-autosave-race and wait 120ms for async autosave flush.",
+        "Reload the page and observe #settle-score-val reverts to 1200 instead of 1650."
+      ],
+      "repro_id": "REPRO-BUG-008",
+      "screenshots": {
+        "before": "repro/screenshots/BUG-008-repro.png",
+        "after": "repro/screenshots/BUG-008-fixed.png"
+      }
+    },
+    {
+      "issue_id": "UX-009",
+      "kind": "economy_ux_review",
+      "severity": "P2-Major",
+      "domain": "ftue_funnel",
+      "title": "FTUE lacks an explicit Skip Tutorial control for returning or multi-device players",
+      "scene_id": "ftue",
+      "ui_selector": ".ftue-stage",
+      "git_tag": "v1.0.0-launch",
+      "commit_sha": "9f006141eabac7e8a06585bd8885dc164d38c919",
+      "fixed_in_tag": null,
+      "fixed_commit_sha": null,
+      "status": "tracked_backlog",
+      "observed_behavior": "Returning veterans resetting local state must click through all three FTUE steps sequentially with no opt-out toggle.",
+      "expected_behavior": "Offer a secondary Skip Onboarding button after Step 1 that grants starter alloy and routes directly to Outpost.",
+      "commercial_impact": "Reduces friction for experienced strategy players testing alt builds or returning on a new browser.",
+      "repro_steps": [
+        "Reset state and enter scene=ftue.",
+        "Inspect available actions in .ftue-stage and confirm no skip control exists."
+      ],
+      "repro_id": null,
+      "screenshots": { "before": null, "after": null }
+    },
+    {
+      "issue_id": "UX-010",
+      "kind": "economy_ux_review",
+      "severity": "P2-Major",
+      "domain": "season_pass",
+      "title": "Season Pass batch claim lacks itemized reward summary toast",
+      "scene_id": "shop",
+      "ui_selector": ".tier-strip",
+      "git_tag": "v1.1.0-liveops",
+      "commit_sha": "799b4d90d6089bb619c4734b582fd43277391653",
+      "fixed_in_tag": null,
+      "fixed_commit_sha": null,
+      "status": "tracked_backlog",
+      "observed_behavior": "After claiming +220 XP and unlocking Lv.2 and Lv.3 together, total Alloy updates immediately and logs print text, but no celebratory modal enumerates each unlocked crate.",
+      "expected_behavior": "Display a dismissible Reward Summary drawer listing every unlocked tier reward when >=2 tiers unlock simultaneously.",
+      "commercial_impact": "Stronger gratification feedback improves Season Pass upgrade conversion on mid-tier spenders.",
+      "repro_steps": [
+        "Open scene=shop on v1.1.0-liveops and click #btn-claim-pass-xp.",
+        "Observe Alloy increases by +450 without an itemized summary popup."
+      ],
+      "repro_id": null,
+      "screenshots": { "before": null, "after": null }
+    },
+    {
+      "issue_id": "UX-011",
+      "kind": "economy_ux_review",
+      "severity": "P2-Major",
+      "domain": "gacha_pity",
+      "title": "Supply Gacha banner omits explicit base SSR/SR/R drop rate disclosure table",
+      "scene_id": "gacha",
+      "ui_selector": "[data-scene='gacha']",
+      "git_tag": "v1.0.0-launch",
+      "commit_sha": "9f006141eabac7e8a06585bd8885dc164d38c919",
+      "fixed_in_tag": null,
+      "fixed_commit_sha": null,
+      "status": "tracked_backlog",
+      "observed_behavior": "The banner panel states the 90-pull hard pity guarantee but does not display base probabilities (SSR 1.5%, SR 12.5%, R 86.0%) or carry-over rules.",
+      "expected_behavior": "Include a collapsible Drop Rates & Pity Rules disclosure matching commercial regional compliance norms.",
+      "commercial_impact": "Required for commercial store compliance and boosts F2P/Dolphin trust before banner pulls.",
+      "repro_steps": [
+        "Open scene=gacha and inspect panel description text.",
+        "Confirm no base percentage breakdown table is rendered."
+      ],
+      "repro_id": null,
+      "screenshots": { "before": null, "after": null }
+    },
+    {
+      "issue_id": "UX-012",
+      "kind": "economy_ux_review",
+      "severity": "P3-Minor",
+      "domain": "combat_balance",
+      "title": "Launch build v1.0.0 lacked combat fast-forward control (addressed via 2x toggle in v1.0.1/v1.1.0)",
+      "scene_id": "battle",
+      "ui_selector": "#battle-canvas",
+      "git_tag": "v1.0.0-launch",
+      "commit_sha": "9f006141eabac7e8a06585bd8885dc164d38c919",
+      "fixed_in_tag": "v1.1.0-liveops",
+      "fixed_commit_sha": "799b4d90d6089bb619c4734b582fd43277391653",
+      "status": "mitigated",
+      "observed_behavior": "v1.0.0-launch locked combat strictly to 1x speed, extending wave clear duration for veteran grinders.",
+      "expected_behavior": "Provide a stable 1x/2x toggle without enemy cooldown drift.",
+      "commercial_impact": "Faster daily farm loops directly lift Day-7 retention for veteran strategy players.",
+      "repro_steps": [
+        "Open scene=battle on v1.0.0-launch.",
+        "Verify no speed toggle exists; compare against v1.1.0-liveops where #btn-speed-toggle works cleanly."
+      ],
+      "repro_id": null,
+      "screenshots": { "before": null, "after": null }
+    },
+    {
+      "issue_id": "UX-013",
+      "kind": "economy_ux_review",
+      "severity": "P3-Minor",
+      "domain": "retention_pacing",
+      "title": "Outpost construction buttons do not preview net discounted price before queueing",
+      "scene_id": "outpost",
+      "ui_selector": "#btn-queue-reactor",
+      "git_tag": "v1.0.1-hotfix",
+      "commit_sha": "c5437449175884e5b49d6c7aab3bb482d4748664",
+      "fixed_in_tag": null,
+      "fixed_commit_sha": null,
+      "status": "tracked_backlog",
+      "observed_behavior": "Button label reads 'Base 100 Alloy' even when 15% OFF is active, forcing players to calculate 85 Alloy mentally.",
+      "expected_behavior": "Render strikethrough base cost alongside live discounted price (e.g., '100 -> 85 Alloy').",
+      "commercial_impact": "Clearer discount framing raises perceived value of tech upgrades and VIP perks.",
+      "repro_steps": [
+        "Open scene=outpost on v1.0.1-hotfix or v1.1.0-liveops.",
+        "Inspect #btn-queue-reactor text while #outpost-discount displays 15% OFF."
+      ],
+      "repro_id": null,
+      "screenshots": { "before": null, "after": null }
+    },
+    {
+      "issue_id": "UX-014",
+      "kind": "economy_ux_review",
+      "severity": "P2-Major",
+      "domain": "monetization_iap",
+      "title": "Shop tab lacks distinct visual separation between one-time starter offers and repeatable bundles",
+      "scene_id": "shop",
+      "ui_selector": "[data-scene='shop']",
+      "git_tag": "v1.0.0-launch",
+      "commit_sha": "9f006141eabac7e8a06585bd8885dc164d38c919",
+      "fixed_in_tag": null,
+      "fixed_commit_sha": null,
+      "status": "tracked_backlog",
+      "observed_behavior": "First-Recharge Double Pack and Limited Flash Alloy Bundle share identical card chrome without purchase-limit badges ('1/1 Lifetime' vs 'Unlimited').",
+      "expected_behavior": "Badge each SKU explicitly with purchase cap semantics and post-claim archived styling.",
+      "commercial_impact": "Reduces buyer hesitation and clarifies bundle scarcity cleanly.",
+      "repro_steps": [
+        "Open scene=shop and compare First-Recharge and Flash Alloy Bundle card headers.",
+        "Confirm neither card carries an explicit purchase-limit pill."
+      ],
+      "repro_id": null,
+      "screenshots": { "before": null, "after": null }
+    },
+    {
+      "issue_id": "UX-015",
+      "kind": "economy_ux_review",
+      "severity": "P3-Minor",
+      "domain": "ui_layout",
+      "title": "Persistent telemetry event log competes for vertical space on 720p displays",
+      "scene_id": "shop",
+      "ui_selector": ".log-box",
+      "git_tag": "v1.0.1-hotfix",
+      "commit_sha": "c5437449175884e5b49d6c7aab3bb482d4748664",
+      "fixed_in_tag": null,
+      "fixed_commit_sha": null,
+      "status": "tracked_backlog",
+      "observed_behavior": "On 1280x720 screens, the 150px telemetry log at the bottom triggers vertical scrolling on content-heavy tabs such as Shop.",
+      "expected_behavior": "Make the telemetry log collapsible by default for regular players while keeping it expanded under ?qa=1.",
+      "commercial_impact": "Cleaner above-the-fold layout increases primary store CTA visibility on laptops.",
+      "repro_steps": [
+        "Resize viewport to 1280x720 and open scene=shop.",
+        "Verify .log-box extends below the 720px fold."
+      ],
+      "repro_id": null,
+      "screenshots": { "before": null, "after": null }
+    },
+    {
+      "issue_id": "UX-016",
+      "kind": "economy_ux_review",
+      "severity": "P3-Minor",
+      "domain": "combat_balance",
+      "title": "Battle arena does not display per-turret DPS or range rings on hover",
+      "scene_id": "battle",
+      "ui_selector": "#battle-canvas",
+      "git_tag": "v1.0.1-hotfix",
+      "commit_sha": "c5437449175884e5b49d6c7aab3bb482d4748664",
+      "fixed_in_tag": null,
+      "fixed_commit_sha": null,
+      "status": "tracked_backlog",
+      "observed_behavior": "Turrets T1/T2 render cleanly with laser beams, but hovering over a turret does not visualize firing radius or cumulative damage dealt.",
+      "expected_behavior": "Draw dashed translucent range circles on turret hover and display per-turret DPS in the battle HUD.",
+      "commercial_impact": "Deepens tactical mastery for hardcore strategists pushing high-wave leaderboards.",
+      "repro_steps": [
+        "Open scene=battle and hover pointer over Turret T1 at (240, 110).",
+        "Confirm no firing radius overlay or DPS tooltip appears."
+      ],
+      "repro_id": null,
+      "screenshots": { "before": null, "after": null }
+    },
+    {
+      "issue_id": "UX-017",
+      "kind": "economy_ux_review",
+      "severity": "P2-Major",
+      "domain": "economy_exploit",
+      "title": "Outpost cancel button triggers immediate refund without confirmation prompt on high-cost buildings",
+      "scene_id": "outpost",
+      "ui_selector": ".btn-cancel-queue",
+      "git_tag": "v1.0.1-hotfix",
+      "commit_sha": "c5437449175884e5b49d6c7aab3bb482d4748664",
+      "fixed_in_tag": null,
+      "fixed_commit_sha": null,
+      "status": "tracked_backlog",
+      "observed_behavior": "Single click on Cancel & Refund removes queued buildings immediately without an undo window or confirmation guard.",
+      "expected_behavior": "Add a brief confirmation step or 5-second undo toast for upgrades costing >=100 Alloy.",
+      "commercial_impact": "Prevents accidental queue cancellation frustration during timed base-building events.",
+      "repro_steps": [
+        "Queue Shield Array in scene=outpost.",
+        "Click .btn-cancel-queue and note immediate removal with no confirmation."
+      ],
+      "repro_id": null,
+      "screenshots": { "before": null, "after": null }
+    },
+    {
+      "issue_id": "UX-018",
+      "kind": "economy_ux_review",
+      "severity": "P2-Major",
+      "domain": "retention_pacing",
+      "title": "Shop Flash Sale banner lacks live countdown timer showing remaining promotional window",
+      "scene_id": "shop",
+      "ui_selector": ".flash-sale-card",
+      "git_tag": "v1.0.1-hotfix",
+      "commit_sha": "c5437449175884e5b49d6c7aab3bb482d4748664",
+      "fixed_in_tag": null,
+      "fixed_commit_sha": null,
+      "status": "tracked_backlog",
+      "observed_behavior": "Limited Flash Alloy Bundle displays static promotional copy without a synced server-day expiration countdown.",
+      "expected_behavior": "Bind an explicit countdown timer tied to server rollover so players know when the limited rate expires.",
+      "commercial_impact": "Honest schedule visibility improves LiveOps event planning and mid-spender conversion.",
+      "repro_steps": [
+        "Open scene=shop on v1.0.1-hotfix or v1.1.0-liveops.",
+        "Inspect .flash-sale-card and verify no countdown readout is displayed."
+      ],
+      "repro_id": null,
+      "screenshots": { "before": null, "after": null }
+    },
+    {
+      "issue_id": "UX-019",
+      "kind": "economy_ux_review",
+      "severity": "P2-Major",
+      "domain": "save_persistence",
+      "title": "Settlement panel lacks a clear Saved / Synced timestamp indicator after localStorage commit",
+      "scene_id": "settlement",
+      "ui_selector": "[data-scene='settlement']",
+      "git_tag": "v1.1.0-liveops",
+      "commit_sha": "799b4d90d6089bb619c4734b582fd43277391653",
+      "fixed_in_tag": null,
+      "fixed_commit_sha": null,
+      "status": "tracked_backlog",
+      "observed_behavior": "Save Revision increments accurately (r1 -> r2), but casual players may not interpret 'r2' as a confirmed persistent save.",
+      "expected_behavior": "Display a green 'Synced locally at HH:MM:SS' status badge alongside save revision.",
+      "commercial_impact": "Boosts player confidence before closing mobile/web tabs after high-stakes wave runs.",
+      "repro_steps": [
+        "Open scene=settlement on v1.1.0-liveops and click #btn-settle-wave.",
+        "Observe #settle-rev-val updates to r2 without a plain-language sync confirmation pill."
+      ],
+      "repro_id": null,
+      "screenshots": { "before": null, "after": null }
+    },
+    {
+      "issue_id": "UX-020",
+      "kind": "economy_ux_review",
+      "severity": "P2-Major",
+      "domain": "accessibility_ux",
+      "title": "Season Pass 5-column tier strip becomes cramped on 390px narrow mobile viewports",
+      "scene_id": "shop",
+      "ui_selector": ".tier-strip",
+      "git_tag": "v1.1.0-liveops",
+      "commit_sha": "799b4d90d6089bb619c4734b582fd43277391653",
+      "fixed_in_tag": null,
+      "fixed_commit_sha": null,
+      "status": "tracked_backlog",
+      "observed_behavior": "At 390x844 mobile viewport, repeat(5, 1fr) squeezes each Season Pass tier cell to ~62px width, wrapping reward text tightly.",
+      "expected_behavior": "Use responsive grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)) or horizontal scroll snapping below 640px.",
+      "commercial_impact": "Improves mobile commuter legibility on one of the primary recurring monetization surfaces.",
+      "repro_steps": [
+        "Set viewport to 390x844 and open scene=shop on v1.1.0-liveops.",
+        "Inspect .tier-strip cell widths and line wraps."
+      ],
+      "repro_id": null,
+      "screenshots": { "before": null, "after": null }
+    }
+  ]
+}

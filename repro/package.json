@@ -1,0 +1,16 @@
+{
+  "name": "starforge-outpost-playtest-repro",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify:schema": "node verify_reviews.mjs",
+    "verify:repro": "node run_bug_repro.mjs",
+    "verify:all": "node run_bug_repro.mjs && node verify_reviews.mjs"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "playwright": "^1.51.1"
+  }
+}

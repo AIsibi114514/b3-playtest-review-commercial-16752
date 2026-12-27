@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clawhunt.store/schemas/b3-commercial-16752/playtest_session.schema.json",
+  "title": "Starforge Outpost Playtest Session Review",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "session_id",
+    "game_title",
+    "git_tag",
+    "commit_sha",
+    "played_at_utc",
+    "persona",
+    "viewport",
+    "scenes_visited",
+    "funnel_stage_reached",
+    "duration_minutes",
+    "ratings",
+    "summary",
+    "highlights",
+    "pain_points",
+    "linked_issue_ids",
+    "retention_intent"
+  ],
+  "properties": {
+    "session_id": { "type": "string", "pattern": "^PTS-[0-9]{3}$" },
+    "game_title": { "const": "Starforge Outpost" },
+    "git_tag": { "enum": ["v1.0.0-launch", "v1.0.1-hotfix", "v1.1.0-liveops"] },
+    "commit_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "played_at_utc": { "type": "string", "format": "date-time" },
+    "persona": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["persona_id", "archetype", "spend_tier", "experience_level", "device_profile"],
+      "properties": {
+        "persona_id": { "type": "string", "minLength": 3 },
+        "archetype": {
+          "enum": [
+            "f2p_optimizer",
+            "mid_spender",
+            "hardcore_strategist",
+            "newbie_ftue",
+            "mobile_viewport_commuter",
+            "returning_veteran"
+          ]
+        },
+        "spend_tier": { "enum": ["F2P", "Minnow", "Dolphin", "Whale-Sim"] },
+        "experience_level": { "enum": ["Novice", "Intermediate", "Veteran"] },
+        "device_profile": { "type": "string", "minLength": 4 }
+      }
+    },
+    "viewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 360, "maximum": 3840 },
+        "height": { "type": "integer", "minimum": 600, "maximum": 2160 }
+      }
+    },
+    "scenes_visited": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["ftue", "outpost", "battle", "shop", "gacha", "settlement"] }
+    },
+    "funnel_stage_reached": {
+      "enum": [
+        "ftue_blocked",
+        "ftue_completed",
+        "outpost_loop",
+        "shop_monetization",
+        "gacha_pity_cycle",
+        "high_wave_settlement"
+      ]
+    },
+    "duration_minutes": { "type": "integer", "minimum": 5, "maximum": 180 },
+    "ratings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "overall",
+        "ftue_onboarding",
+        "core_combat_feel",
+        "economy_fairness",
+        "liveops_polish",
+        "ui_clarity"
+      ],
+      "properties": {
+        "overall": { "type": "number", "minimum": 1, "maximum": 5 },
+        "ftue_onboarding": { "type": "number", "minimum": 1, "maximum": 5 },
+        "core_combat_feel": { "type": "number", "minimum": 1, "maximum": 5 },
+        "economy_fairness": { "type": "number", "minimum": 1, "maximum": 5 },
+        "liveops_polish": { "type": "number", "minimum": 1, "maximum": 5 },
+        "ui_clarity": { "type": "number", "minimum": 1, "maximum": 5 }
+      }
+    },
+    "summary": { "type": "string", "minLength": 30 },
+    "highlights": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 10 }
+    },
+    "pain_points": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 10 }
+    },
+    "linked_issue_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^(BUG|UX)-[0-9]{3}$" }
+    },
+    "retention_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["day1_return", "day7_return", "would_recommend"],
+      "properties": {
+        "day1_return": { "type": "boolean" },
+        "day7_return": { "type": "boolean" },
+        "would_recommend": { "type": "boolean" }
+      }
+    }
+  }
+}
