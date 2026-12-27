@@ -1,7 +1,7 @@
 import { GameState, SceneId } from "./types";
 
 export const SAVE_STORAGE_KEY = "starforge_save_v1";
-export const APP_VERSION = "1.0.1-hotfix";
+export const APP_VERSION = "1.1.0-liveops";
 
 export const PASS_REWARDS: Record<number, { id: string; label: string; alloy: number }> = {
   1: { id: "tier_1_starter", label: "Tier 1: Starter Rations", alloy: 50 },
@@ -97,6 +97,7 @@ export class StarforgeEngine {
   private listeners: Array<() => void> = [];
   private nextEnemyId = 10;
   private nextQueueId = 1;
+  private inFlightOrders = new Set<string>();
 
   constructor(seed = 16752) {
     this.rng = createMulberry32(seed);
@@ -183,52 +184,67 @@ export class StarforgeEngine {
     this.emit();
   }
 
-  // --- SHOP: First-Recharge Pack (v1.0.0 BUG-001: async reconnect lacks idempotency lock) ---
+  // --- SHOP: First-Recharge Pack (v1.1.0-liveops FIX BUG-001: synchronous idempotency lock) ---
   claimFirstChargePack(orderId = "ORDER-FC-001"): Promise<boolean> {
-    if (this.state.shop.firstChargeClaimed) {
-      this.log(`[SHOP] First-recharge pack already claimed (order=${orderId}).`);
+    if (
+      this.state.shop.firstChargeClaimed ||
+      this.state.shop.claimedOrderIds.includes(orderId) ||
+      this.inFlightOrders.has(orderId)
+    ) {
+      this.log(`[SHOP] Blocked duplicate/in-flight first-recharge claim (order=${orderId}).`);
       this.emit();
       return Promise.resolve(false);
     }
-    // BUG-001 in v1.0.0-launch: async reconnect delay without synchronous lock allows duplicate payout
+    this.inFlightOrders.add(orderId);
     return new Promise((resolve) => {
       window.setTimeout(() => {
-        this.state.resources.crystals += 1200;
-        this.state.shop.firstChargeClaimed = true;
-        this.state.shop.firstChargeClaimCount += 1;
-        this.state.shop.claimedOrderIds.push(orderId);
-        this.log(
-          `[SHOP] First-recharge double pack credited +1200 Crystals (claims=${this.state.shop.firstChargeClaimCount}).`
-        );
-        this.emit();
-        resolve(true);
+        try {
+          if (this.state.shop.firstChargeClaimed || this.state.shop.claimedOrderIds.includes(orderId)) {
+            resolve(false);
+            return;
+          }
+          this.state.resources.crystals += 1200;
+          this.state.shop.firstChargeClaimed = true;
+          this.state.shop.firstChargeClaimCount += 1;
+          this.state.shop.claimedOrderIds.push(orderId);
+          this.log(
+            `[SHOP] First-recharge double pack credited +1200 Crystals once (order=${orderId}).`
+          );
+          this.emit();
+          resolve(true);
+        } finally {
+          this.inFlightOrders.delete(orderId);
+        }
       }, 45);
     });
   }
 
-  // --- SHOP: Season Pass XP Overflow (v1.0.0 BUG-004: skips intermediate level reward) ---
+  // --- SHOP: Season Pass XP Overflow (v1.1.0-liveops FIX BUG-004: iterate every crossed tier) ---
   claimSeasonPassMissionXp(xpGain = 220): void {
     const oldLevel = this.state.shop.seasonPassLevel;
     this.state.shop.seasonPassXp += xpGain;
     const newLevel = Math.min(5, Math.floor(this.state.shop.seasonPassXp / 100));
     this.state.shop.seasonPassLevel = newLevel;
 
-    // BUG-004 in v1.0.0-launch: only awards the final newLevel, skipping intermediate levels!
-    if (newLevel > oldLevel && PASS_REWARDS[newLevel]) {
-      const reward = PASS_REWARDS[newLevel];
-      if (!this.state.shop.claimedPassTiers.includes(newLevel)) {
-        this.state.shop.claimedPassTiers.push(newLevel);
+    const grantedLabels: string[] = [];
+    for (let lv = oldLevel + 1; lv <= newLevel; lv++) {
+      const reward = PASS_REWARDS[lv];
+      if (reward && !this.state.shop.claimedPassTiers.includes(lv)) {
+        this.state.shop.claimedPassTiers.push(lv);
         this.state.shop.passInventoryRewards.push(reward.id);
         this.state.resources.alloy += reward.alloy;
+        grantedLabels.push(reward.label);
       }
+    }
+    if (grantedLabels.length > 0) {
       this.log(
-        `[PASS] +${xpGain} XP -> Lv.${oldLevel} to Lv.${newLevel}. Awarded ${reward.label}.`
+        `[PASS] +${xpGain} XP -> Lv.${oldLevel} to Lv.${newLevel}. Awarded all tiers: ${grantedLabels.join("; ")}.`
       );
     }
     this.emit();
   }
 
-  // --- GACHA: 90-Pull Hard Pity (v1.0.0 BUG-002: daily rollover wipes pityCount to 0) ---
+  // --- GACHA: 90-Pull Hard Pity (v1.1.0-liveops FIX BUG-002: preserve hard pity across day rollover) ---
   fastForwardPityTo89(): void {
     this.state.gacha.pityCount = 89;
     this.state.gacha.totalPulls = Math.max(this.state.gacha.totalPulls, 89);
@@ -239,10 +255,9 @@ export class StarforgeEngine {
   advanceDailyRollover(): void {
     this.state.dayNumber += 1;
     this.state.gacha.dailyFreePullUsed = false;
-    // BUG-002 in v1.0.0-launch: mistakenly resets hard pity counter on daily reset!
-    this.state.gacha.pityCount = 0;
+    // Persistent hard pityCount is intentionally preserved across daily rollover
     this.log(
-      `[GACHA] Daily rollover -> Day ${this.state.dayNumber}. Daily flags refreshed (pity=${this.state.gacha.pityCount}/90).`
+      `[GACHA] Daily rollover -> Day ${this.state.dayNumber}. Daily free pull reset; hard pity preserved (${this.state.gacha.pityCount}/90).`
     );
     this.emit();
   }
@@ -321,15 +336,15 @@ export class StarforgeEngine {
     if (idx === -1) return false;
     const item = this.state.outpost.queue[idx];
     this.state.outpost.queue.splice(idx, 1);
-    // BUG-007 in v1.0.1-hotfix: refunds un-discounted baseCost instead of paidAlloy (infinite Alloy arbitrage!)
-    const refund = Math.floor(item.baseCost);
+    // v1.1.0-liveops FIX BUG-007: refund exact paidAlloy recorded at enqueue time (zero arbitrage)
+    const refund = item.paidAlloy;
     this.state.resources.alloy += refund;
-    this.log(`[OUTPOST] Cancelled ${item.name}, refunded ${refund} Alloy (paid was ${item.paidAlloy}).`);
+    this.log(`[OUTPOST] Cancelled ${item.name}, refunded exact paid ${refund} Alloy.`);
     this.emit();
     return true;
   }
 
-  // --- SHOP: Flash Discount Pack (added in v1.0.1-hotfix) ---
+  // --- SHOP: Flash Discount Pack ---
   purchaseFlashDiscountPack(): boolean {
     if (this.state.resources.crystals < 150) {
       this.log("[SHOP] Not enough Star Crystals for Flash Pack (need 150).");
@@ -344,22 +359,12 @@ export class StarforgeEngine {
     return true;
   }
 
-  // --- BATTLE: 1x / 2x Speed Toggle (v1.0.1-hotfix BUG-006: asymmetric multiplier causes cooldown drift) ---
+  // --- BATTLE: 1x / 2x Speed Toggle (v1.1.0-liveops FIX BUG-006: invariant enemyCooldownScale = 1.0) ---
   toggleBattleSpeed(): void {
-    if (this.state.battle.speedMultiplier === 1) {
-      this.state.battle.speedMultiplier = 2;
-      this.state.battle.enemyCooldownScale = Number(
-        (this.state.battle.enemyCooldownScale * 0.5).toFixed(4)
-      );
-    } else {
-      this.state.battle.speedMultiplier = 1;
-      // BUG-006 in v1.0.1-hotfix: multiplies by 1.5 instead of restoring 1.0 -> 0.75 drift!
-      this.state.battle.enemyCooldownScale = Number(
-        (this.state.battle.enemyCooldownScale * 1.5).toFixed(4)
-      );
-    }
+    this.state.battle.speedMultiplier = this.state.battle.speedMultiplier === 1 ? 2 : 1;
+    this.state.battle.enemyCooldownScale = 1.0;
     this.log(
-      `[BATTLE] Toggled speed -> ${this.state.battle.speedMultiplier}x (enemyCooldownScale=${this.state.battle.enemyCooldownScale}).`
+      `[BATTLE] Toggled speed -> ${this.state.battle.speedMultiplier}x (enemyCooldownScale=1.000 invariant).`
     );
     this.emit();
   }
@@ -424,29 +429,50 @@ export class StarforgeEngine {
     }
   }
 
-  // --- SETTLEMENT ---
+  // --- SETTLEMENT (v1.1.0-liveops FIX BUG-008: monotonic saveRevision guards against stale autosaves) ---
+  private persistGuarded(candidate: GameState): boolean {
+    try {
+      const existingRaw = window.localStorage.getItem(SAVE_STORAGE_KEY);
+      if (existingRaw) {
+        const existing = JSON.parse(existingRaw) as Partial<GameState>;
+        if (typeof existing.saveRevision === "number" && candidate.saveRevision < existing.saveRevision) {
+          return false;
+        }
+      }
+    } catch {
+      // ignore corrupted storage and overwrite with valid candidate
+    }
+    window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(candidate));
+    return true;
+  }
+
   settleHighWave(scoreGain = 450): void {
     this.state.settlement.lastSettledWave += 1;
     this.state.settlement.seasonScore += scoreGain;
     this.state.saveRevision += 1;
     this.state.settlement.lastSavedAt = new Date().toISOString();
-    window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(this.state));
+    this.persistGuarded(this.state);
     this.log(
-      `[SETTLEMENT] Wave ${this.state.settlement.lastSettledWave} settled (+${scoreGain} -> seasonScore=${this.state.settlement.seasonScore}).`
+      `[SETTLEMENT] Wave ${this.state.settlement.lastSettledWave} settled (+${scoreGain} -> seasonScore=${this.state.settlement.seasonScore}, rev=${this.state.saveRevision}).`
     );
     this.emit();
   }
 
-  // v1.0.1-hotfix BUG-008: stale async autosave snapshot overwrites newer localStorage settlement score!
   triggerSettlementWithAutosaveRace(scoreGain = 450): Promise<void> {
-    const staleSnapshot = JSON.stringify(this.state);
-    this.state.settlement.autosaveEvents.push(`captured_stale_rev_${this.state.saveRevision}`);
+    const staleSnapshot = this.getSnapshot();
+    this.state.settlement.autosaveEvents.push(`captured_stale_rev_${staleSnapshot.saveRevision}`);
     this.settleHighWave(scoreGain);
     return new Promise((resolve) => {
       window.setTimeout(() => {
-        window.localStorage.setItem(SAVE_STORAGE_KEY, staleSnapshot);
-        this.state.settlement.autosaveEvents.push("stale_autosave_flushed_to_storage");
-        this.log("[SETTLEMENT] Background autosave flushed snapshot to localStorage.");
+        const wrote = this.persistGuarded(staleSnapshot);
+        this.state.settlement.autosaveEvents.push(
+          wrote ? "stale_autosave_flushed_to_storage" : "stale_autosave_rejected_by_revision_guard"
+        );
+        this.log(
+          wrote
+            ? "[SETTLEMENT] Background autosave flushed snapshot."
+            : `[SETTLEMENT] Rejected stale autosave rev=${staleSnapshot.saveRevision} (latest rev=${this.state.saveRevision}).`
+        );
         this.emit();
         resolve();
       }, 40);
