@@ -332,3 +332,35 @@ body {
   color: var(--accent-rose);
   font-weight: 700;
 }
+
+/* v1.0.1-hotfix BUG-005: Flash Sale discount ribbon overlaps #btn-confirm-purchase at 1280x720 */
+.flash-sale-card {
+  position: relative;
+  min-height: 150px;
+  padding-bottom: 18px;
+}
+
+.flash-buy-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 22px;
+}
+
+.discount-ribbon {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  width: 240px;
+  height: 48px;
+  z-index: 30;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #e11d48, #f59e0b);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(225, 29, 72, 0.45);
+}

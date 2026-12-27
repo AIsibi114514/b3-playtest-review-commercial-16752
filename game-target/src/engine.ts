@@ -1,7 +1,7 @@
 import { GameState, SceneId } from "./types";
 
 export const SAVE_STORAGE_KEY = "starforge_save_v1";
-export const APP_VERSION = "1.0.0-launch";
+export const APP_VERSION = "1.0.1-hotfix";
 
 export const PASS_REWARDS: Record<number, { id: string; label: string; alloy: number }> = {
   1: { id: "tier_1_starter", label: "Tier 1: Starter Rations", alloy: 50 },
@@ -41,7 +41,7 @@ export function createInitialState(seed = 16752): GameState {
       coreModuleEquipped: false,
     },
     outpost: {
-      discountRate: 1.0,
+      discountRate: 0.85,
       turretLevel: 1,
       queue: [],
       completedBuildings: ["Command Hub Lv.1"],
@@ -321,10 +321,47 @@ export class StarforgeEngine {
     if (idx === -1) return false;
     const item = this.state.outpost.queue[idx];
     this.state.outpost.queue.splice(idx, 1);
-    this.state.resources.alloy += item.paidAlloy;
-    this.log(`[OUTPOST] Cancelled ${item.name}, refunded ${item.paidAlloy} Alloy.`);
+    // BUG-007 in v1.0.1-hotfix: refunds un-discounted baseCost instead of paidAlloy (infinite Alloy arbitrage!)
+    const refund = Math.floor(item.baseCost);
+    this.state.resources.alloy += refund;
+    this.log(`[OUTPOST] Cancelled ${item.name}, refunded ${refund} Alloy (paid was ${item.paidAlloy}).`);
     this.emit();
     return true;
+  }
+
+  // --- SHOP: Flash Discount Pack (added in v1.0.1-hotfix) ---
+  purchaseFlashDiscountPack(): boolean {
+    if (this.state.resources.crystals < 150) {
+      this.log("[SHOP] Not enough Star Crystals for Flash Pack (need 150).");
+      this.emit();
+      return false;
+    }
+    this.state.resources.crystals -= 150;
+    this.state.resources.alloy += 400;
+    this.state.shop.flashPackPurchasedCount += 1;
+    this.log(`[SHOP] Flash Discount Pack purchased (-150 Crystals, +400 Alloy).`);
+    this.emit();
+    return true;
+  }
+
+  // --- BATTLE: 1x / 2x Speed Toggle (v1.0.1-hotfix BUG-006: asymmetric multiplier causes cooldown drift) ---
+  toggleBattleSpeed(): void {
+    if (this.state.battle.speedMultiplier === 1) {
+      this.state.battle.speedMultiplier = 2;
+      this.state.battle.enemyCooldownScale = Number(
+        (this.state.battle.enemyCooldownScale * 0.5).toFixed(4)
+      );
+    } else {
+      this.state.battle.speedMultiplier = 1;
+      // BUG-006 in v1.0.1-hotfix: multiplies by 1.5 instead of restoring 1.0 -> 0.75 drift!
+      this.state.battle.enemyCooldownScale = Number(
+        (this.state.battle.enemyCooldownScale * 1.5).toFixed(4)
+      );
+    }
+    this.log(
+      `[BATTLE] Toggled speed -> ${this.state.battle.speedMultiplier}x (enemyCooldownScale=${this.state.battle.enemyCooldownScale}).`
+    );
+    this.emit();
   }
 
   // --- BATTLE ---
@@ -398,5 +435,21 @@ export class StarforgeEngine {
       `[SETTLEMENT] Wave ${this.state.settlement.lastSettledWave} settled (+${scoreGain} -> seasonScore=${this.state.settlement.seasonScore}).`
     );
     this.emit();
+  }
+
+  // v1.0.1-hotfix BUG-008: stale async autosave snapshot overwrites newer localStorage settlement score!
+  triggerSettlementWithAutosaveRace(scoreGain = 450): Promise<void> {
+    const staleSnapshot = JSON.stringify(this.state);
+    this.state.settlement.autosaveEvents.push(`captured_stale_rev_${this.state.saveRevision}`);
+    this.settleHighWave(scoreGain);
+    return new Promise((resolve) => {
+      window.setTimeout(() => {
+        window.localStorage.setItem(SAVE_STORAGE_KEY, staleSnapshot);
+        this.state.settlement.autosaveEvents.push("stale_autosave_flushed_to_storage");
+        this.log("[SETTLEMENT] Background autosave flushed snapshot to localStorage.");
+        this.emit();
+        resolve();
+      }, 40);
+    });
   }
 }

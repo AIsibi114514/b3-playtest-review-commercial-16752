@@ -199,6 +199,11 @@ function render(): void {
           )}">${s.battle.enemyCooldownScale.toFixed(3)}</span></div>
           <div class="stat-box"><span class="label">Drones Defeated</span><span class="val" id="battle-defeated-val">${s.battle.enemiesDefeated}</span></div>
         </div>
+        <div class="btn-row">
+          <button class="btn btn-amber" id="btn-speed-toggle">Toggle Speed (${s.battle.speedMultiplier}x -> ${
+      s.battle.speedMultiplier === 1 ? "2x" : "1x"
+    })</button>
+        </div>
       </div>
     `;
   } else if (s.activeScene === "shop") {
@@ -230,6 +235,14 @@ function render(): void {
           <div class="btn-row">
             <button class="btn btn-amber" id="btn-first-charge" ${s.shop.firstChargeClaimed ? "disabled" : ""}>Claim First-Recharge (+1200)</button>
             <button class="btn btn-ghost" id="btn-simulate-reconnect-claim">Simulate Offline Reconnect Double-Claim</button>
+          </div>
+          <div class="card flash-sale-card" style="margin-top:14px;">
+            <h3>Limited Flash Alloy Bundle</h3>
+            <p>Exchange 150 Star Crystals for +400 Orbital Alloy. Purchases: <strong id="flash-pack-count">${s.shop.flashPackPurchasedCount}</strong></p>
+            <div class="discount-ribbon" id="discount-ribbon">LIMITED -50% HOTFIX SALE</div>
+            <div class="flash-buy-row">
+              <button class="btn btn-emerald" id="btn-confirm-purchase">Confirm Purchase (150 Crystals)</button>
+            </div>
           </div>
         </div>
 
@@ -290,6 +303,7 @@ function render(): void {
         </div>
         <div class="btn-row">
           <button class="btn btn-emerald" id="btn-settle-wave">Settle High-Wave Victory (+450 Score)</button>
+          <button class="btn btn-amber" id="btn-trigger-autosave-race">Settle During Background Autosave</button>
         </div>
       </div>
     `;
@@ -381,6 +395,15 @@ function bindEvents(): void {
 
   document.getElementById("btn-settle-wave")?.addEventListener("click", () => {
     engine.settleHighWave(450);
+  });
+  document.getElementById("btn-trigger-autosave-race")?.addEventListener("click", () => {
+    void engine.triggerSettlementWithAutosaveRace(450);
+  });
+  document.getElementById("btn-speed-toggle")?.addEventListener("click", () => {
+    engine.toggleBattleSpeed();
+  });
+  document.getElementById("btn-confirm-purchase")?.addEventListener("click", () => {
+    engine.purchaseFlashDiscountPack();
   });
 }
 
